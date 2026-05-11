@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>记忆翻牌</title>
+    <style>
+        *{margin:0;padding:0;font-family:微软雅黑;box-sizing:border-box}
+        body{background:#e2f6fb;text-align:center;padding:20px}
+        .title{color:#4a90e2;font-size:28px;margin-bottom:15px}
+        .controls{margin-bottom:15px}
+        .btn{padding:8px 16px;margin:0 5px;border:none;border-radius:8px;cursor:pointer;font-size:14px;color:#fff}
+        .btn-primary{background:#4a90e2}
+        .btn-primary:hover{background:#3a80d2}
+        .btn-success{background:#5cb85c}
+        .btn-success:hover{background:#4cae4c}
+        .btn-warning{background:#f0ad4e}
+        .btn-warning:hover{background:#eea236}
+        .hint{color:#666;font-size:14px;margin-bottom:10px;padding:8px;background:#fff;border-radius:8px;display:inline-block}
+        .board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:400px;margin:0 auto}
+        .card{width:100%;aspect-ratio:1;background:#ffb6c1;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:30px;transition:all 0.3s}
+        .open{background:#c1e1c1}
+        .locked{opacity:0.5;cursor:not-allowed}
+        .selected-row{box-shadow:0 0 0 3px #4a90e2}
+        .selected-col{box-shadow:0 0 0 3px #5cb85c}
+    </style>
+</head>
+<body>
+    <div class="title">🧠 记忆翻牌</div>
+    <div class="controls">
+        <button class="btn btn-success" onclick="selectRandomRow()">🎲 随机抽行</button>
+        <button class="btn btn-primary" onclick="selectRandomCol()">🎲 随机抽列</button>
+        <button class="btn btn-warning" onclick="normalMode()">🔄 正常模式</button>
+    </div>
+    <div class="hint" id="hint">当前模式：正常模式</div>
+    <div class="board" id="board"></div>
+
+    <script>
+        const board = document.getElementById('board');
+        const hint = document.getElementById('hint');
+        const icons = ['🍎','🍌','🍇','🍉','🍓','🍒','🍑','🥝'];
+        let cards = [...icons,...icons];
+        let open = [];
+        let currentMode = 'normal'; // normal, row, col
+        let selectedRow = -1;
+        let selectedCol = -1;
+
+        function init(){
+            cards.sort(()=>Math.random()-0.5);
+            board.innerHTML = '';
+            cards.forEach((i,k)=>{
+                let c = document.createElement('div');
+                c.className = 'card';
+                c.onclick = ()=>flip(c,k);
+                board.appendChild(c);
+            })
+            updateBoardStyle();
+        }
+
+        function flip(card,idx){
+            if(card.classList.contains('open') || open.length>=2)return;
+            
+            if(currentMode === 'row' && Math.floor(idx / 4) !== selectedRow){
+                return;
+            }
+            
+            if(currentMode === 'col' && idx % 4 !== selectedCol){
+                return;
+            }
+            
+            card.innerText = cards[idx];
+            card.classList.add('open');
+            open.push({card,idx});
+            if(open.length==2) setTimeout(check,500);
+        }
+
+        function check(){
+            let [a,b] = open;
+            if(cards[a.idx]!=cards[b.idx]){
+                a.card.innerText='';a.card.classList.remove('open');
+                b.card.innerText='';b.card.classList.remove('open');
+            }
+            open=[];
+        }
+
+        function selectRandomRow(){
+            selectedRow = Math.floor(Math.random() * 4);
+            selectedCol = -1;
+            currentMode = 'row';
+            hint.innerHTML = `当前模式：考核模式 - 第 ${selectedRow + 1} 行（只能翻转此行卡片）`;
+            updateBoardStyle();
+        }
+
+        function selectRandomCol(){
+            selectedCol = Math.floor(Math.random() * 4);
+            selectedRow = -1;
+            currentMode = 'col';
+            hint.innerHTML = `当前模式：考核模式 - 第 ${selectedCol + 1} 列（只能翻转此列卡片）`;
+            updateBoardStyle();
+        }
+
+        function normalMode(){
+            currentMode = 'normal';
+            selectedRow = -1;
+            selectedCol = -1;
+            hint.innerHTML = '当前模式：正常模式（可翻转任意卡片）';
+            updateBoardStyle();
+        }
+
+        function updateBoardStyle(){
+            const allCards = board.querySelectorAll('.card');
+            allCards.forEach((card, idx) => {
+                card.classList.remove('locked', 'selected-row', 'selected-col');
+                
+                if(currentMode === 'row'){
+                    if(Math.floor(idx / 4) === selectedRow){
+                        card.classList.add('selected-row');
+                    } else {
+                        card.classList.add('locked');
+                    }
+                } else if(currentMode === 'col'){
+                    if(idx % 4 === selectedCol){
+                        card.classList.add('selected-col');
+                    } else {
+                        card.classList.add('locked');
+                    }
+                }
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
